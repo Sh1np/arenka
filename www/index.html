@@ -1,5 +1,43 @@
 <!DOCTYPE html>
 <html lang="ru">
+ 
+<style>
+/* Исправление прокрутки главного меню */
+html, body {
+  overscroll-behavior: auto;
+}
+
+#panel {
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  height: 100dvh;
+  min-height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  padding: 18px;
+  gap: 12px;
+}
+
+#panel .box {
+  flex: 0 0 auto;
+  overflow: visible;
+  width: min(520px, 100%);
+}
+
+#economyBtn {
+  flex: 0 0 auto;
+  margin: 0 0 18px;
+  padding-bottom: 12px;
+}
+
+#panel button {
+  touch-action: manipulation;
+}
+</style>
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>ARENA STRIKE — FPS</title>
