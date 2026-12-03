@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>ARENA STRIKE — FPS</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;color:#fff;font-family:Arial,sans-serif;touch-action:none} body{overscroll-behavior:none}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:fixed;inset:0;pointer-events:none}
+#top{position:absolute;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.pill{background:#101820cc;border:1px solid #53697c;border-radius:10px;padding:9px 13px;font-weight:bold;text-shadow:0 1px 2px #000}
+#hint{position:absolute;bottom:15px;left:50%;transform:translateX(-50%);background:#101820cc;border:1px solid #53697c;border-radius:9px;padding:9px 13px;font-size:12px;text-align:center;white-space:nowrap;color:#d9e7f2}
+#cross{position:absolute;left:50%;top:50%;width:22px;height:22px;transform:translate(-50%,-50%)}
+#cross:before,#cross:after{content:"";position:absolute;background:#fff;box-shadow:0 0 3px #000}
+#cross:before{width:2px;height:22px;left:10px}#cross:after{height:2px;width:22px;top:10px}
+#message{position:absolute;top:43%;width:100%;text-align:center;font-size:24px;font-weight:bold;text-shadow:0 2px 6px #000}
+#panel{position:fixed;inset:0;background:linear-gradient(115deg,#17130feF,#34271ceF 48%,#151b20f2),radial-gradient(circle at 75% 30%,#c18a4a55,transparent 42%);display:grid;place-items:center;padding:18px;z-index:10}
+.box{width:min(520px,100%);background:linear-gradient(145deg,#29343bF5,#141e25F5);border:1px solid #a77a4b;border-radius:20px;padding:clamp(22px,5vw,36px);text-align:left;box-shadow:0 24px 90px #000b;position:relative;overflow:hidden}
+.box:before{content:"";position:absolute;inset:0 0 auto;height:5px;background:linear-gradient(90deg,#d9a45f,#75502d,#d9a45f)}
+.box h1{margin:0 0 4px;font-size:clamp(29px,7vw,42px);letter-spacing:3px;color:#f3d4a4}.box p{color:#d0d4d1;line-height:1.55}
+.box .eyebrow{font-size:11px;letter-spacing:3px;color:#d4a66c;font-weight:bold;margin-bottom:12px}
+.box .menu-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:18px 0}
+.box .menu-stats div{background:#ffffff0b;border:1px solid #ffffff20;border-radius:10px;padding:10px 8px;color:#d8d1c6;font-size:11px}
+.box .menu-stats b{display:block;color:#f2c98e;font-size:15px;margin-bottom:4px}
+button{border:1px solid #f3c98d;border-radius:10px;background:linear-gradient(180deg,#e1b273,#a96d37);color:#1d1710;font-weight:900;padding:14px 24px;font-size:16px;cursor:pointer;box-shadow:0 5px 0 #694325}
+button:active{transform:translateY(2px);box-shadow:0 3px 0 #694325}
+#mobile{position:fixed;inset:0;pointer-events:none;display:none} #landscapeNote{display:none;position:fixed;inset:0;background:#101820;color:white;z-index:20;align-items:center;justify-content:center;text-align:center;padding:25px;font-weight:bold}
+.pad{position:absolute;bottom:30px;width:120px;height:120px;border-radius:50%;background:#ffffff18;border:2px solid #ffffff55;pointer-events:auto;touch-action:none}
+#stick{left:22px}#fire{right:22px;width:88px;height:88px;bottom:45px;border-radius:50%;background:#e76e5d88;border:2px solid #ffc0b8;color:#fff;font-weight:bold}#reloadTouch,#scopeTouch,#switchTouch{position:absolute;pointer-events:auto;right:126px;width:58px;height:42px;padding:4px;font-size:10px;border-radius:9px;background:#1d3448cc;color:#fff;border:1px solid #a9c5d8;box-shadow:none}#reloadTouch{bottom:42px}#scopeTouch{bottom:92px}#switchTouch{bottom:142px}
+@media(pointer:coarse){#mobile{display:block}#hint{bottom:145px;white-space:normal;width:75%;left:58%}#top{top:7px;left:8px;right:8px}.pill{padding:7px 9px;font-size:12px}} @media(orientation:portrait) and (pointer:coarse){#landscapeNote{display:flex}}
+</style>
+<style>
+#economyBtn{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+#economyBtn button{font-size:13px;padding:11px 15px}
+#economy{position:fixed;inset:0;z-index:30;background:rgba(5,10,14,.96);display:none;overflow:auto;padding:18px;color:#fff}
+#ecoWrap{max-width:900px;margin:0 auto}
+#ecoHead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:1px solid #53697c;padding-bottom:12px}
+#ecoHead h2{margin:0;color:#e7bd83;letter-spacing:2px}
+#ecoBalance{background:#26333d;border:1px solid #b98a53;border-radius:10px;padding:10px 14px;font-weight:bold}
+#ecoTabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+#ecoTabs button{padding:10px 16px;font-size:13px}
+#ecoTabs button.active{background:linear-gradient(#f0d09b,#bd8548)}
+.ecoGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.ecoCard{background:linear-gradient(145deg,#1d2b35,#111a20);border:1px solid #526575;border-radius:13px;padding:13px;text-align:center}
+.skinArt{height:80px;border-radius:9px;margin-bottom:10px;display:grid;place-items:center;font-size:35px;background:linear-gradient(135deg,#405564,#17232d);border:1px solid #82909b}
+.ecoCard h3{margin:6px 0;color:#f0d2a4;font-size:15px}
+.ecoCard p{font-size:12px;color:#c1ccd3;min-height:28px}
+.ecoCard button{font-size:12px;padding:10px 12px;width:100%}
+#ecoResult{margin:16px 0;padding:16px;border:1px solid #b98a53;border-radius:12px;background:#26313a;text-align:center;min-height:54px}
+#inventory{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.invItem{border:1px solid #758795;background:#26343e;padding:10px;border-radius:9px;font-size:12px;flex:1 1 135px}
+.invItem b{display:block;color:#f2c98e;margin-bottom:4px}
+#ecoClose{background:#3a4650;color:white;border-color:#81909b;box-shadow:0 4px 0 #202a31}
+#upgradeArea{max-width:480px;margin:18px auto;text-align:center}
+#upgradeItem{background:#1d2b35;border:1px solid #81909b;border-radius:12px;padding:20px;margin:14px 0}
+@media(max-width:600px){#economy{padding:12px}#ecoHead h2{font-size:19px}}
+</style>
+
+<style>
+#message{pointer-events:none}
+#mobile button{touch-action:none;user-select:none}
+#reloadTouch:active,#scopeTouch:active,#switchTouch:active{background:#52718acc}
+@media(pointer:coarse){#hint{font-size:10px}}
+</style></head>
+<body>
+<canvas id="view"></canvas><div id="landscapeNote">Поверни телефон горизонтально для лучшего управления</div>
+<div id="hud">
+ <div id="top"><div class="pill">❤️ <span id="hp">100</span></div><div class="pill">ОЧКИ: <span id="score">0</span></div><div class="pill">РАУНД: <span id="roundNo">1</span></div><div class="pill">БОТЫ: <span id="bots">5</span></div><div class="pill"><span id="weaponName">AK-12</span> · <span id="ammo">30</span></div></div>
+ <div id="cross"></div><div id="message"></div>
+ <div id="hint">WASD — движение · мышь — обзор · ЛКМ — огонь · ПКМ/Space — прицел · 1–3/Q — оружие · R — перезарядка · Shift — бег</div>
+</div>
+<div id="mobile"><div class="pad" id="stick"></div><button id="fire">ОГОНЬ</button><button id="reloadTouch">↻</button><button id="scopeTouch">ПРИЦЕЛ</button><button id="switchTouch">СМЕНА</button></div>
+<div id="panel"><div class="box"><div class="eyebrow">TACTICAL COMBAT SIMULATOR</div><h1>ARENA STRIKE</h1><p style="margin-top:0;color:#d6a86e;font-weight:bold;letter-spacing:2px">SANDSTONE · FPS</p><p>Добро пожаловать на тренировочную арену. Осматривай карту, занимай укрытия и нейтрализуй бойцов противника.</p><div class="menu-stats"><div><b>5 БОЙЦОВ</b>на арене</div><div><b>АК-СТИЛЬ</b>основное оружие</div><div><b>ПЕСКИ</b>карта Sandstone</div></div><p><b>ПК:</b> WASD — ходьба · мышь — обзор · ЛКМ — огонь · ПКМ/Space — прицел · 1–3/Q — оружие · R — перезарядка · Shift — бег.</p><p><b>Телефон:</b> горизонтальный экран · джойстик слева · свайп справа — обзор · огонь, прицел, перезарядка и смена оружия справа.</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><label style="flex:1;min-width:130px;color:#e8c38f;font-size:12px">КАРТА<select id="mapSelect" style="display:block;width:100%;margin-top:5px;padding:10px;border-radius:8px;background:#1b2932;color:white"><option value="sandstone">SANDSTONE</option><option value="warehouse">WAREHOUSE</option><option value="outpost">OUTPOST</option></select></label><label style="flex:1;min-width:130px;color:#e8c38f;font-size:12px">СЛОЖНОСТЬ<select id="difficultySelect" style="display:block;width:100%;margin-top:5px;padding:10px;border-radius:8px;background:#1b2932;color:white"><option value="normal">НОРМАЛЬНАЯ</option><option value="hard">СЛОЖНАЯ</option><option value="easy">ЛЁГКАЯ</option></select></label></div><button id="play">▶  НАЧАТЬ МАТЧ</button></div><div id="economyBtn"><button id="openCases">📦 КЕЙСЫ</button><button id="openUpgrade">⚡ АПГРЕЙД</button></div></div></div>
+
+<div id="economy">
+ <div id="ecoWrap">
+  <div id="ecoHead"><h2>ARENA STRIKE · АРСЕНАЛ</h2><div id="ecoBalance">🪙 <span id="coins">1200</span></div></div>
+  <div id="ecoTabs">
+   <button class="active" data-tab="cases">КЕЙСЫ</button>
+   <button data-tab="upgrade">АПГРЕЙД</button>
+   <button data-tab="inventory">ИНВЕНТАРЬ</button>
+   <button id="ecoClose">ЗАКРЫТЬ</button>
+  </div>
+  <section id="casesTab">
+   <p style="color:#c6d0d7">Открывай игровые кейсы за монеты и собирай уникальные скины. Все предметы — виртуальные.</p>
+   <div class="ecoGrid">
+    <div class="ecoCard"><div class="skinArt">📦</div><h3>СТАРТОВЫЙ</h3><p>Обычные и редкие скины</p><button data-case="starter">ОТКРЫТЬ · 250 🪙</button></div>
+    <div class="ecoCard"><div class="skinArt">💠</div><h3>ТАКТИЧЕСКИЙ</h3><p>Редкие и эпические скины</p><button data-case="tactical">ОТКРЫТЬ · 600 🪙</button></div>
+    <div class="ecoCard"><div class="skinArt">🔥</div><h3>ЭЛИТНЫЙ</h3><p>Повышенный шанс на эпик</p><button data-case="elite">ОТКРЫТЬ · 1000 🪙</button></div>
+   </div>
+  </section>
+  <section id="upgradeTab" style="display:none">
+   <div id="upgradeArea">
+    <h3>АПГРЕЙД СКИНОВ</h3>
+    <p style="color:#c6d0d7">Выбери предмет из инвентаря. Успех улучшит его редкость, неудача оставит предмет прежним.</p>
+    <div id="upgradeItem">Выбери скин ниже</div>
+    <div style="font-size:13px;color:#e8c38f">Шанс успеха: <b>45%</b></div>
+    <button id="doUpgrade" disabled>УЛУЧШИТЬ</button>
+   </div>
+   <div id="upgradeChoices" class="ecoGrid"></div>
+  </section>
+  <section id="inventoryTab" style="display:none">
+   <h3>ТВОИ ПРЕДМЕТЫ</h3><div id="inventory"></div>
+  </section>
+  <div id="ecoResult">Добро пожаловать в арсенал!</div>
+ </div>
+</div>
+
+<script>
+(()=>{
+const canvas=document.getElementById('view'),ctx=canvas.getContext('2d');
+let W=innerWidth,H=innerHeight;function resize(){W=innerWidth;H=innerHeight;canvas.width=Math.floor(W*devicePixelRatio);canvas.height=Math.floor(H*devicePixelRatio);ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}addEventListener('resize',resize);resize();
+const maps={
+sandstone:["1111111111111111","1000000000000001","1000110001100001","1000000000000001","1010001100010001","1000000000000001","1001100000011001","1000000000000001","1000011001100001","1000000000000001","1000000000000001","1111111111111111"],
+warehouse:["1111111111111111","1000000000000001","1011100110011101","1000000000000001","1000110001100001","1000000000000001","1011000000001101","1000000000000001","1000110001100001","1000000000000001","1000000000000001","1111111111111111"],
+outpost:["1111111111111111","1000000000000001","1001100000011001","1000000000000001","1010001100010001","1000000000000001","1000110001100001","1000000000000001","1011000000001101","1000000000000001","1000000000000001","1111111111111111"]
+};
+let map=maps.sandstone;
+const MW=map[0].length,MH=map.length;
+const walls=[];for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)if(map[y][x]==='1')walls.push({x,y});
+const weapons=[
+ {name:"AK-12",mag:30,damage:34,rate:.105,reload:1.55,spread:.035,icon:"▰"},
+ {name:"M4",mag:30,damage:27,rate:.075,reload:1.35,spread:.025,icon:"▰"},
+ {name:"SVD",mag:8,damage:100,rate:.65,reload:2.0,spread:.008,icon:"⌖"}
+];
+let weaponIndex=0,weapon=weapons[0],fireCooldown=0,roundNo=1,difficulty="normal",roundTransition=0,coinsEarned=0;
+let player,enemies,score,ammo,reload,keys={},running=false,paused=false,depth=[],last=0,flash=0,moveTouch={x:0,y:0},lookTouch=null,fireHeld=false,aiming=false;
+const $=id=>document.getElementById(id);
+function wall(x,y){return x<0||y<0||x>=MW||y>=MH||map[Math.floor(y)]?.[Math.floor(x)]!=='0'}
+function clear(x,y,r=.2){return !wall(x-r,y-r)&&!wall(x+r,y-r)&&!wall(x-r,y+r)&&!wall(x+r,y+r)}
+function spawnEnemy(){let x,y,tries=0;do{x=1.5+Math.random()*(MW-3);y=1.5+Math.random()*(MH-3);tries++}while((wall(x,y)||Math.hypot(x-player.x,y-player.y)<4)&&tries<100);return{x,y,hp:100,cd:(difficulty==="hard"?.75:difficulty==="easy"?1.8:1.2)+Math.random()*.7,walk:Math.random()*6,alive:true}}
+function reset(){
+ map=maps[$('mapSelect')?.value||'sandstone'];
+ difficulty=$('difficultySelect')?.value||'normal';
+ weaponIndex=0;weapon=weapons[0];roundNo=1;roundTransition=0;coinsEarned=0;fireCooldown=0;aiming=false;
+ player={x:2.5,y:2.5,angle:0,pitch:0,hp:100};
+ enemies=[];for(let i=0;i<5;i++)enemies.push(spawnEnemy());
+ score=0;ammo=weapon.mag;reload=0;updateHUD();
+}
+function updateHUD(){
+ $('hp').textContent=Math.max(0,Math.ceil(player.hp));
+ $('score').textContent=score;
+ $('bots').textContent=enemies.filter(e=>e.alive).length;
+ $('ammo').textContent=ammo+'/'+weapon.mag;
+ $('weaponName').textContent=weapon.name;
+ $('roundNo').textContent=roundNo;
+}
+function switchWeapon(){weaponIndex=(weaponIndex+1)%weapons.length;weapon=weapons[weaponIndex];ammo=Math.min(ammo,weapon.mag);reload=0;fireCooldown=0;updateHUD()}
+function cast(a,max=20){let dx=Math.cos(a),dy=Math.sin(a),dist=0;while(dist<max){dist+=.025;let x=player.x+dx*dist,y=player.y+dy*dist;if(wall(x,y))return dist}return max}
+function shoot(){
+ if(!running||paused||reload>0||ammo<=0||fireCooldown>0)return;
+ ammo--;flash=.09;fireCooldown=weapon.rate;
+ let target=null,best=aiming?Math.max(.09,weapon.spread*2.4):Math.max(.065,weapon.spread*1.8);
+ for(const e of enemies)if(e.alive){
+  let a=Math.atan2(e.y-player.y,e.x-player.x),diff=Math.atan2(Math.sin(a-player.angle),Math.cos(a-player.angle)),d=Math.hypot(e.x-player.x,e.y-player.y);
+  if(Math.abs(diff)<best&&d<cast(a)){best=Math.abs(diff);target=e}
+ }
+ if(target){
+  target.hp-=weapon.damage;
+  if(target.hp<=0){
+   target.alive=false;score+=100;coinsEarned+=50;ecoState.coins+=50;saveEco();
+   setTimeout(()=>{if(running&&enemies.filter(e=>e.alive).length===0&&roundTransition<=0){roundTransition=2.2}},250);
+  }
+ }
+ updateHUD();
+}
+function reloadGun(){if(reload<=0&&ammo<weapon.mag){reload=weapon.reload;}}
+function movePlayer(dx,dy){let speed=(keys.shift?3.7:2.5);let nx=player.x+dx*speed,ny=player.y+dy*speed;if(clear(nx,player.y))player.x=nx;if(clear(player.x,ny))player.y=ny}
+function update(dt){
+ if(!running||paused)return;
+ if(reload>0){reload-=dt;if(reload<=0)ammo=weapon.mag}
+ let f=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)+(-moveTouch.y);
+ let s=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+(moveTouch.x);
+ let l=Math.hypot(f,s)||1;let speed=(keys.shift?3.7:2.5)*dt;
+ let dx=(Math.cos(player.angle)*f+Math.cos(player.angle+Math.PI/2)*s)/l*speed;
+ let dy=(Math.sin(player.angle)*f+Math.sin(player.angle+Math.PI/2)*s)/l*speed;movePlayer(dx,dy);
+ if(fireCooldown>0)fireCooldown-=dt;
+ if(fireHeld)shoot();
+ if(roundTransition>0){roundTransition-=dt;if(roundTransition<=0&&running){roundNo++;let n=Math.min(10,4+roundNo);enemies=[];for(let i=0;i<n;i++)enemies.push(spawnEnemy());player.hp=Math.min(100,player.hp+12);ammo=weapon.mag;updateHUD();$('message').textContent='РАУНД '+roundNo;setTimeout(()=>{$('message').textContent=''},1200)}}
+ for(const e of enemies)if(e.alive){e.walk+=dt*4;let dx=player.x-e.x,dy=player.y-e.y,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx);if(d>2.7){let nx=e.x+Math.cos(a)*.55*dt,ny=e.y+Math.sin(a)*.55*dt;if(clear(nx,e.y,.18))e.x=nx;if(clear(e.x,ny,.18))e.y=ny}
+ e.cd-=dt;if(e.cd<=0&&d<8&&cast(a)>d-.3){player.hp-=(difficulty==="hard"?9:difficulty==="easy"?3:5);e.cd=1.3+Math.random()*.7;if(player.hp<=0){player.hp=0;endGame(false)}}}
+ updateHUD();flash=Math.max(0,flash-dt);
+}
+function drawWorld(){
+ const horizon=Math.max(H*.27,Math.min(H*.73,H*.5+player.pitch));
+ const sky=ctx.createLinearGradient(0,0,0,horizon);sky.addColorStop(0,'#8fa6a8');sky.addColorStop(1,'#d7c49f');ctx.fillStyle=sky;ctx.fillRect(0,0,W,horizon);
+ const floor=ctx.createLinearGradient(0,horizon,0,H);floor.addColorStop(0,'#b99a69');floor.addColorStop(.42,'#96764d');floor.addColorStop(1,'#574832');ctx.fillStyle=floor;ctx.fillRect(0,horizon,W,H-horizon);
+ // perspective floor markings
+ ctx.strokeStyle='#f0d7a01c';for(let i=0;i<15;i++){let y=horizon+(H-horizon)*(i/15)*(i/15);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+ const fov=aiming?Math.PI/4.2:Math.PI/3,cols=Math.ceil(W/3);depth=new Array(cols);
+ for(let i=0;i<cols;i++){let ray=player.angle-fov/2+(i/cols)*fov,d=cast(ray);d*=Math.cos(ray-player.angle);depth[i]=d;let h=Math.min(H*1.8,H/(d||.1)),shade=Math.max(35,178-d*11),top=horizon-h/2;ctx.fillStyle=`rgb(${shade},${shade*.78},${shade*.53})`;ctx.fillRect(i*3,top,4,h);ctx.fillStyle='#e7c28b55';ctx.fillRect(i*3,top+Math.max(3,h*.12),4,Math.max(2,h*.025));ctx.fillStyle='#5e4932aa';ctx.fillRect(i*3,top+h*.72,4,Math.max(2,h*.018));ctx.fillStyle='#f3d7a022';ctx.fillRect(i*3,top,1,h)}
+ // enemy human-like training characters, depth sorted
+ const visible=enemies.filter(e=>e.alive).map(e=>({...e,d:Math.hypot(e.x-player.x,e.y-player.y),a:Math.atan2(e.y-player.y,e.x-player.x)})).sort((a,b)=>b.d-a.d);
+ for(const e of visible){let rel=Math.atan2(Math.sin(e.a-player.angle),Math.cos(e.a-player.angle));if(Math.abs(rel)>fov*.72)continue;let sx=(.5+rel/fov)*W,dist=e.d*Math.cos(rel),size=Math.min(H*.8,H/(dist||.1)*.68),col=Math.floor(sx/3);if(col>=0&&col<depth.length&&dist>depth[col]+.15)continue;
+ let x=sx-size*.22,y=horizon+size*.22,bodyW=size*.42;
+ // shadow
+ ctx.fillStyle='#10171566';ctx.beginPath();ctx.ellipse(sx,Math.min(H-8,horizon+size*.78),bodyW*.8,size*.08,0,0,Math.PI*2);ctx.fill();
+ // legs with articulated-looking knee pads
+ ctx.fillStyle='#4b4b3b';ctx.fillRect(x+bodyW*.12,y+size*.38,bodyW*.25,size*.32);ctx.fillRect(x+bodyW*.58,y+size*.38,bodyW*.25,size*.32);
+ ctx.fillStyle='#77745c';ctx.fillRect(x+bodyW*.13,y+size*.48,bodyW*.23,size*.08);ctx.fillRect(x+bodyW*.59,y+size*.48,bodyW*.23,size*.08);
+ // heavy boots
+ ctx.fillStyle='#1b211f';ctx.fillRect(x+bodyW*.02,y+size*.68,bodyW*.42,size*.09);ctx.fillRect(x+bodyW*.51,y+size*.68,bodyW*.42,size*.09);
+ // torso, uniform and plate carrier
+ ctx.fillStyle='#817657';ctx.fillRect(x,y+size*.12,bodyW,size*.34);
+ ctx.fillStyle='#3c493d';ctx.fillRect(x+bodyW*.12,y+size*.15,bodyW*.76,size*.29);
+ ctx.fillStyle='#a18b5f';ctx.fillRect(x+bodyW*.2,y+size*.18,bodyW*.6,size*.05);
+ ctx.fillStyle='#252f2c';ctx.fillRect(x+bodyW*.25,y+size*.25,bodyW*.22,size*.12);ctx.fillRect(x+bodyW*.54,y+size*.25,bodyW*.22,size*.12);
+ ctx.fillStyle='#b49b6a';ctx.fillRect(x+bodyW*.43,y+size*.17,bodyW*.14,size*.19);
+ // shoulders and arms
+ ctx.fillStyle='#6e6a50';ctx.fillRect(x-bodyW*.14,y+size*.14,bodyW*.25,size*.12);ctx.fillRect(x+bodyW*.89,y+size*.14,bodyW*.25,size*.12);
+ ctx.fillStyle='#b68b68';ctx.fillRect(x-bodyW*.10,y+size*.24,bodyW*.18,size*.23);ctx.fillRect(x+bodyW*.92,y+size*.24,bodyW*.18,size*.23);
+ // neck, face and helmet with visor
+ ctx.fillStyle='#b68b68';ctx.fillRect(sx-size*.045,y+size*.09,size*.09,size*.06);
+ ctx.beginPath();ctx.arc(sx,y+size*.055,size*.105,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#3b493d';ctx.beginPath();ctx.arc(sx,y+size*.035,size*.115,Math.PI,Math.PI*2);ctx.fill();ctx.fillRect(sx-size*.115,y+size*.02,size*.23,size*.035);
+ ctx.fillStyle='#29383a';ctx.fillRect(sx-size*.075,y+size*.045,size*.15,size*.028);
+ // belt and side pouch
+ ctx.fillStyle='#252d28';ctx.fillRect(x+bodyW*.08,y+size*.36,bodyW*.84,size*.035);ctx.fillRect(x+bodyW*.77,y+size*.33,bodyW*.16,size*.09);
+ // health bar
+ ctx.fillStyle='#101820';ctx.fillRect(sx-size*.22,y-size*.06,size*.44,5);ctx.fillStyle='#66e0ae';ctx.fillRect(sx-size*.22,y-size*.06,size*.44*(e.hp/100),5);
+ }
+ // Detailed original AK-style first-person rifle model (not copied game assets)
+ let bob=Math.sin(performance.now()/105)*2, gunX=W*(aiming?.62:.59), baseY=H+35+bob+(aiming?12:0), scale=Math.min(W/900,H/540);
+ ctx.save();ctx.translate(gunX,baseY);ctx.scale(scale,scale);
+ // stock and receiver
+ ctx.fillStyle='#49372a';ctx.beginPath();ctx.moveTo(-190,-42);ctx.lineTo(-115,-54);ctx.lineTo(-88,-28);ctx.lineTo(-103,18);ctx.lineTo(-172,12);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#171f23';ctx.fillRect(-120,-62,210,65);
+ ctx.fillStyle='#34444a';ctx.fillRect(-90,-67,175,12);ctx.fillRect(-78,3,155,8);
+ // wooden handguard
+ ctx.fillStyle='#8b552b';ctx.fillRect(-15,-54,112,29);ctx.fillStyle='#b8793e';for(let i=0;i<5;i++)ctx.fillRect(-8+i*20,-51,3,23);
+ // barrel and gas tube
+ ctx.fillStyle='#11191e';ctx.fillRect(85,-48,210,10);ctx.fillStyle='#45535a';ctx.fillRect(96,-58,175,5);
+ ctx.fillStyle='#0b1115';ctx.fillRect(280,-53,26,18);ctx.fillRect(300,-48,14,9);
+ // front sight
+ ctx.fillStyle='#151d22';ctx.fillRect(260,-77,8,26);ctx.fillRect(252,-78,24,5);
+ // magazine
+ ctx.fillStyle='#202a2d';ctx.beginPath();ctx.moveTo(-40,0);ctx.lineTo(22,0);ctx.lineTo(10,92);ctx.quadraticCurveTo(-10,111,-26,90);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#52605c';ctx.fillRect(-31,12,43,5);ctx.fillRect(-27,28,37,4);ctx.fillRect(-24,45,32,4);ctx.fillRect(-21,62,27,4);
+ // pistol grip and trigger
+ ctx.fillStyle='#30251f';ctx.beginPath();ctx.moveTo(42,0);ctx.lineTo(84,0);ctx.lineTo(70,65);ctx.lineTo(47,68);ctx.closePath();ctx.fill();
+ ctx.strokeStyle='#aab4b6';ctx.lineWidth=3;ctx.beginPath();ctx.arc(15,1,18,0,Math.PI);ctx.stroke();
+ // receiver details, selector and iron sights
+ ctx.fillStyle='#718087';ctx.fillRect(-65,-42,46,4);ctx.fillRect(-56,-28,28,3);ctx.fillStyle='#b9a16d';ctx.fillRect(-90,-12,16,5);
+ ctx.fillStyle='#10171b';ctx.fillRect(-95,-78,7,18);ctx.fillRect(-99,-80,15,4);
+ // arms holding the rifle
+ ctx.fillStyle='#b88668';ctx.beginPath();ctx.moveTo(-175,28);ctx.lineTo(-130,12);ctx.lineTo(-90,38);ctx.lineTo(-105,70);ctx.lineTo(-160,58);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#b88668';ctx.beginPath();ctx.moveTo(72,20);ctx.lineTo(120,12);ctx.lineTo(142,39);ctx.lineTo(119,66);ctx.lineTo(80,48);ctx.closePath();ctx.fill();
+ ctx.restore();
+ if(aiming){ctx.strokeStyle='#d9e7e8';ctx.lineWidth=2;ctx.beginPath();ctx.arc(W/2,H/2,Math.min(W,H)*.13,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#d9e7e8';ctx.fillRect(W/2-1,H/2-8,2,16);ctx.fillRect(W/2-8,H/2-1,16,2)}
+ if(flash>0){ctx.fillStyle='#fff0a8';ctx.beginPath();ctx.moveTo(W*.59+W*.19,H*.72);ctx.lineTo(W*.59+W*.27,H*.68);ctx.lineTo(W*.59+W*.22,H*.77);ctx.lineTo(W*.59+W*.28,H*.8);ctx.lineTo(W*.59+W*.17,H*.79);ctx.closePath();ctx.fill();ctx.fillStyle='#ff9d42';ctx.beginPath();ctx.arc(W*.81,H*.72,12+Math.random()*12,0,Math.PI*2);ctx.fill()}
+ if(reload>0){ctx.fillStyle='#fff';ctx.font='bold 16px Arial';ctx.textAlign='center';ctx.fillText('ПЕРЕЗАРЯДКА...',W/2,H*.72)}
+ if(player.hp<35){ctx.fillStyle=`rgba(190,20,20,${(35-player.hp)/130})`;ctx.fillRect(0,0,W,H)}
+}
+function draw(){ctx.clearRect(0,0,W,H);drawWorld();if(paused){ctx.fillStyle='#0009';ctx.fillRect(0,0,W,H);ctx.fillStyle='#fff';ctx.font='bold 32px Arial';ctx.textAlign='center';ctx.fillText('ПАУЗА',W/2,H/2)}}
+function loop(t){let dt=Math.min((t-last)/1000||0,.04);last=t;update(dt);draw();requestAnimationFrame(loop)}
+function endGame(win){running=false;$('panel').style.display='grid';$('panel').querySelector('h1').textContent=win?'ПОБЕДА':'РАУНД ОКОНЧЕН';$('panel').querySelector('p').textContent=`Итоговый счёт: ${score}. Нажми кнопку, чтобы сыграть ещё раз.`;$('play').textContent='ИГРАТЬ СНОВА'}
+function start(){reset();running=true;paused=false;$('panel').style.display='none';try{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{});if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().then(()=>{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{})}).catch(()=>{})}catch(e){}if(document.pointerLockElement!==canvas&&matchMedia('(pointer:fine)').matches)canvas.requestPointerLock?.()}
+$('play').onclick=start;
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='r')reloadGun();if(e.key==='1'||e.key==='2'||e.key==='3'){weaponIndex=Number(e.key)-1;weapon=weapons[weaponIndex];ammo=weapon.mag;reload=0;updateHUD()}if(e.key.toLowerCase()==='q')switchWeapon();if(e.key.toLowerCase()===' ')aiming=!aiming;if(e.key==='Escape'&&running)paused=!paused});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+canvas.addEventListener('click',()=>{if(running&&!paused&&document.pointerLockElement!==canvas&&matchMedia('(pointer:fine)').matches)canvas.requestPointerLock?.()});
+document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas&&running&&!paused)player.angle+=e.movementX*.0025});
+canvas.addEventListener('mousedown',e=>{if(e.button===0&&running&&!paused)shoot()});
+canvas.addEventListener('touchstart',e=>{if(!running||paused)return;for(const t of e.changedTouches){if(t.clientX>W*.38)lookTouch={x:t.clientX,y:t.clientY}}},{passive:true});
+canvas.addEventListener('touchmove',e=>{if(!lookTouch||!running||paused)return;for(const t of e.changedTouches){if(t.clientX>W*.38){let dx=t.clientX-lookTouch.x,dy=t.clientY-lookTouch.y;player.angle+=dx*.006;player.pitch=Math.max(-H*.22,Math.min(H*.22,player.pitch+dy*.9));lookTouch={x:t.clientX,y:t.clientY}}}},{passive:true});
+canvas.addEventListener('touchend',()=>lookTouch=null);
+const stick=$('stick');let stickId=null,origin=null;
+stick.addEventListener('pointerdown',e=>{stickId=e.pointerId;origin={x:e.clientX,y:e.clientY};stick.setPointerCapture(e.pointerId)});
+stick.addEventListener('pointermove',e=>{if(e.pointerId!==stickId)return;let dx=e.clientX-origin.x,dy=e.clientY-origin.y,l=Math.max(1,Math.hypot(dx,dy));moveTouch.x=Math.max(-1,Math.min(1,dx/45));moveTouch.y=Math.max(-1,Math.min(1,dy/45))});
+stick.addEventListener('pointerup',()=>{stickId=null;moveTouch={x:0,y:0}});
+$('reloadTouch').addEventListener('pointerdown',e=>{e.preventDefault();reloadGun()});
+$('scopeTouch').addEventListener('pointerdown',e=>{e.preventDefault();aiming=!aiming});
+$('switchTouch').addEventListener('pointerdown',e=>{e.preventDefault();switchWeapon()});
+$('fire').addEventListener('pointerdown',e=>{e.preventDefault();fireHeld=true;shoot()});$('fire').addEventListener('pointerup',()=>fireHeld=false);$('fire').addEventListener('pointercancel',()=>fireHeld=false);
+
+// Виртуальная экономика: кейсы, инвентарь и апгрейды
+const ecoState = {coins:1200, inventory:[], selected:null};
+const rarityNames = ['Обычный','Необычный','Редкий','Эпический','Легендарный'];
+const rarityColors = ['#b8c2c9','#62c987','#55a9ed','#b77be8','#e7b44f'];
+const skinNames = ['Песчаный шторм','Городской камуфляж','Неоновый импульс','Пустынный охотник','Северный лёд','Красный сигнал','Тёмный сектор','Золотой рейд','Фантом'];
+const skinIcons = ['🎯','🟩','🔷','🏜️','❄️','🔴','🌑','✨','👻'];
+function saveEco(){try{localStorage.setItem('arenaStrikeEco',JSON.stringify(ecoState))}catch(e){}}
+function loadEco(){try{let d=JSON.parse(localStorage.getItem('arenaStrikeEco'));if(d&&Array.isArray(d.inventory)){ecoState.coins=Number(d.coins)||1200;ecoState.inventory=d.inventory;}}catch(e){}}
+function updateEco(){
+ $('coins').textContent=ecoState.coins;
+ const inv=$('inventory'); inv.innerHTML='';
+ ecoState.inventory.forEach((it,i)=>{let el=document.createElement('div');el.className='invItem';el.innerHTML=`<b style="color:${rarityColors[it.rarity]}">${it.icon||"◆"} ${it.name}</b>${it.weapon||"Оружейный скин"}<br>${rarityNames[it.rarity]} · ур. ${it.level||1}`;inv.appendChild(el)});
+ const choices=$('upgradeChoices');choices.innerHTML='';
+ ecoState.inventory.forEach((it,i)=>{let b=document.createElement('button');b.textContent=it.name+' · '+rarityNames[it.rarity];b.style.cssText='font-size:12px;padding:10px;margin:4px';b.onclick=()=>{ecoState.selected=i;$('upgradeItem').innerHTML=`<b style="color:${rarityColors[it.rarity]}">${it.name}</b><br>${rarityNames[it.rarity]} · уровень ${it.level||1}`;$('doUpgrade').disabled=false};choices.appendChild(b)});
+}
+function openEco(tab='cases'){$('economy').style.display='block';document.querySelectorAll('#ecoTabs [data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));['cases','upgrade','inventory'].forEach(t=>$(t+'Tab').style.display=t===tab?'block':'none');updateEco();if(tab==='upgrade'){$('upgradeItem').textContent='Выбери скин ниже';$('doUpgrade').disabled=true;ecoState.selected=null}}
+$('openCases').onclick=()=>openEco('cases');$('openUpgrade').onclick=()=>openEco('upgrade');
+$('ecoClose').onclick=()=>$('economy').style.display='none';
+document.querySelectorAll('#ecoTabs [data-tab]').forEach(b=>b.onclick=()=>openEco(b.dataset.tab));
+document.querySelectorAll('[data-case]').forEach(b=>b.onclick=()=>{
+ const type=b.dataset.case,cost={starter:250,tactical:600,elite:1000}[type];
+ if(ecoState.coins<cost){$('ecoResult').textContent='Недостаточно монет!';return}
+ ecoState.coins-=cost;
+ let roll=Math.random(),rarity=0;
+ if(type==='starter')rarity=roll>.94?3:roll>.65?2:roll>.28?1:0;
+ if(type==='tactical')rarity=roll>.88?4:roll>.55?3:roll>.18?2:1;
+ if(type==='elite')rarity=roll>.70?4:roll>.28?3:2;
+ let idx=Math.floor(Math.random()*skinNames.length);
+ let item={name:skinNames[idx],icon:skinIcons[idx],rarity,level:1,weapon:weapons[Math.floor(Math.random()*weapons.length)].name};
+ ecoState.inventory.push(item);saveEco();updateEco();
+ $('ecoResult').innerHTML=`ОТКРЫТИЕ КЕЙСА<br><span style="font-size:28px">${item.icon}</span><br><b style="color:${rarityColors[rarity]}">${item.name}</b><br>${rarityNames[rarity]} скин получен!`;
+});
+$('doUpgrade').onclick=()=>{
+ let i=ecoState.selected,it=ecoState.inventory[i];if(!it)return;
+ if(it.rarity>=4){$('ecoResult').textContent='Этот скин уже максимальной редкости!';return}
+ if(Math.random()<.45){it.rarity++;it.level=(it.level||1)+1;$('ecoResult').innerHTML=`<b style="color:${rarityColors[it.rarity]}">УСПЕШНЫЙ АПГРЕЙД!</b><br>${it.name} → ${rarityNames[it.rarity]}`}
+ else {$('ecoResult').textContent='Апгрейд не прошёл. Предмет сохранён.'}
+ saveEco();updateEco();$('upgradeItem').textContent='Выбери предмет для следующего апгрейда';$('doUpgrade').disabled=true;ecoState.selected=null;
+};
+loadEco();updateEco();
+
+reset();requestAnimationFrame(loop);
+})();
+</script></body></html>
